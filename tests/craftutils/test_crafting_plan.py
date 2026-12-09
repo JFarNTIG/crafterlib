@@ -308,3 +308,66 @@ def test_zero_required_dependency():
         "Dough": 1,
     }
     assert plan.leftovers == {}
+
+def test_crafting_anvil_does_not_require_iron_pickaxes():
+    game_data = load_data_for_game("minecraft")
+
+    # An Anvil requires 3x Iron Blocks and 4x Iron Ingots.
+    # The recipe selection should not introduce Iron Pickaxes.
+    plan = make_crafting_plan(game_data, {"Anvil": 1})
+
+    assert plan.ingredients == {
+        "Coal": 4,
+        "Deepslate Iron Ore": 31,
+        "Iron Ingot": 31,
+        "Iron Block": 3,
+        "Anvil": 1,
+    }
+
+    assert plan.leftovers == {
+        "Coal": 0.125,
+    }
+    assert "Iron Pickaxe" not in plan.ingredients
+
+
+def test_crafting_iron_nuggets_uses_crafting_recipe():
+    game_data = load_data_for_game("minecraft")
+
+    # Crafting 9 Iron Nuggets requires 1x Iron Ingot.
+    # The Crafting recipe should be selected instead of the
+    # Smelting recipe that requires an Iron Pickaxe.
+    plan = make_crafting_plan(game_data, {"Iron Nugget": 9})
+
+    assert plan.ingredients == {
+        "Coal": 1,
+        "Deepslate Iron Ore": 1,
+        "Iron Ingot": 1,
+        "Iron Nugget": 9,
+    }
+
+    assert plan.leftovers == {
+        "Coal": 0.875,
+    }
+    assert "Iron Pickaxe" not in plan.ingredients
+
+
+def test_crafting_iron_ingots_avoids_circular_dependencies():
+    game_data = load_data_for_game("minecraft")
+
+    # Iron Ingots can be obtained through Iron Blocks or Iron Nuggets,
+    # but those crafting recipes can create circular dependencies.
+    # The plan should fall back to Smelting.
+    plan = make_crafting_plan(game_data, {"Iron Ingot": 9})
+
+    assert plan.ingredients == {
+        "Coal": 2,
+        "Deepslate Iron Ore": 9,
+        "Iron Ingot": 9,
+    }
+
+    assert plan.leftovers == {
+        "Coal": 0.875,
+    }
+    assert "Iron Block" not in plan.ingredients
+    assert "Iron Nugget" not in plan.ingredients
+    assert "Iron Pickaxe" not in plan.ingredients
