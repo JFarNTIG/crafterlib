@@ -2,34 +2,43 @@
 
 SPDX-License-Identifier: MIT
 """
-from typing import Dict, Iterable
+from typing import Iterable
+
 from crafterlib import GameCraftingData
+from crafterlib.craftutils._resources import get_sources_for
+
+__all__ = ["get_intermed_resources", "get_intermed_resources_for"]
+
 
 def get_intermed_resources(game_data: GameCraftingData) -> Iterable[str]:
-    """Get a list of intermediate resources, which are resources
-    which can both be crafted, and which are used in other crafting
-    recipes.
+    """List intermediate resources, such as Planks.
 
-    Example: Iron Ingot, since it is crafted from raw ingredients,
-    and it is itself used in crafting recipes.
+    Args:
+        game_data: The game's items and recipes.
+
+    Returns:
+        Names of items both crafted and used as ingredients.
     """
     graph = game_data.item_graph.graph
+    return [name for name in graph if graph.in_degree(name) and graph.out_degree(name)]
 
-    # TODO: Finish this implementation.
 
-    raise NotImplementedError
+def get_intermed_resources_for(
+    game_data: GameCraftingData, item: str, recursive: bool = False
+) -> dict[str, float]:
+    """Find the intermediate ingredients needed to craft one unit of an item.
 
-def get_intermed_resources_for(game_data: GameCraftingData,
-                               item: str,
-                               recursive: bool = False) -> Dict[str, float]:
-    """Get all intermediate resources needed to craft a certain item.
-    
-    Example: Sticks are an intermediate ingredient for
-    crafting a Torch, but Coal is a basic resource, so Coal
-    would not be included.
+    Args:
+        game_data: The game's items and recipes.
+        item: The product name.
+        recursive: Include ingredients of intermediate recipes.
+
+    Returns:
+        Craftable ingredients and their amounts, including fractional quantities.
+
+    Raises:
+        ValueError: If the item is unknown or recursive expansion encounters a recipe cycle.
     """
     graph = game_data.item_graph.graph
-
-    # TODO: Finish this implementation.
-
-    raise NotImplementedError
+    amounts = get_sources_for(game_data, item, recursive)
+    return {name: count for name, count in amounts.items() if graph.in_degree(name)}

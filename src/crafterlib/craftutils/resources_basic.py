@@ -2,37 +2,43 @@
 
 SPDX-License-Identifier: MIT
 """
-from typing import Dict, Iterable
+from typing import Iterable
+
 from crafterlib import GameCraftingData
+from crafterlib.craftutils._resources import get_sources_for
+
+__all__ = ["get_basic_resources", "get_basic_resources_for"]
+
 
 def get_basic_resources(game_data: GameCraftingData) -> Iterable[str]:
-    """
-    Find all basic resources, e.g. items that cannot be crafted,
-    but are used in crafting recipes.
+    """List basic resources, such as Logs.
 
-    Example: Dirt is a basic resource, since it is not possible
-    to craft. However, Iron Pickaxe is not a basic resource,
-    since it requires several intermediate crafting steps.
-    """
-    graph = game_data.item_graph.graph
+    Args:
+        game_data: The game's items and recipes.
 
-    # TODO: Finish this implementation.
-    
-    raise NotImplementedError
-
-def get_basic_resources_for(game_data: GameCraftingData,
-                            item: str,
-                            recursive: bool = False) -> Dict[str, float]:
-    """Get all basic resources needed to craft a certain item.
-    
-    Example: Sticks are needed to craft an Iron Pickaxe,
-    but they are not a basic resource because they can be crafted
-    from Planks. Planks can be crafted from Logs, and Logs cannot
-    be crafted, only gathered.
-    So Logs are a basic resource needed to craft an Iron Pickaxe.
+    Returns:
+        Names of items used as ingredients but never crafted.
     """
     graph = game_data.item_graph.graph
+    return [name for name in graph if not graph.in_degree(name) and graph.out_degree(name)]
 
-    # TODO: Finish this implementation.
 
-    raise NotImplementedError
+def get_basic_resources_for(
+    game_data: GameCraftingData, item: str, recursive: bool = False
+) -> dict[str, float]:
+    """Find the basic ingredients needed to craft one unit of an item.
+
+    Args:
+        game_data: The game's items and recipes.
+        item: The product name.
+        recursive: Include ingredients of intermediate recipes.
+
+    Returns:
+        Uncraftable ingredients and their amounts, including fractional quantities.
+
+    Raises:
+        ValueError: If the item is unknown or recursive expansion encounters a recipe cycle.
+    """
+    graph = game_data.item_graph.graph
+    amounts = get_sources_for(game_data, item, recursive)
+    return {name: count for name, count in amounts.items() if not graph.in_degree(name)}

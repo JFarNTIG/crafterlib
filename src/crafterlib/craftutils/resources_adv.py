@@ -3,18 +3,20 @@
 SPDX-License-Identifier: MIT
 """
 from typing import Iterable
+
 from crafterlib import GameCraftingData
 
-def get_adv_resources(game_data: GameCraftingData) -> Iterable[str]:
-    """Get a list of "advanced" resources, which are resources
-    which can be crafted, but are not used in any other recipes.
+__all__ = ["get_adv_resources"]
 
-    Example: Iron Pickaxe, since it is not used in any crafting
-    recipes. However, Planks would not be an advanced resource,
-    since it is used in many crafting recipes.
+
+def get_adv_resources(game_data: GameCraftingData) -> Iterable[str]:
+    """List advanced resources, such as Beacons.
+
+    Args:
+        game_data: The game's items and recipes.
+
+    Returns:
+        Names of items crafted but never used as ingredients.
     """
     graph = game_data.item_graph.graph
-
-    # TODO: Finish this implementation.
-
-    raise NotImplementedError
+    return [name for name in graph if graph.in_degree(name) and not graph.out_degree(name)]
